@@ -1,0 +1,7 @@
+{
+  "name": "SaysuSec Toolkit",
+  "short_name": "SaysuSec",
+  "icons": [],
+  "start_url": "/",
+  "display": "standalone"
+}

@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  nginx:
+    build: ./nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - nextjs
+      - fastapi
+    networks:
+      - app-network
+
+  nextjs:
+    build: ./frontend
+    environment:
+      - INTERNAL_API_URL=http://fastapi:8000
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-internal-secret-key-change-in-production}
+    depends_on:
+      - fastapi
+    networks:
+      - app-network
+    expose:
+      - "3000"
+
+  fastapi:
+    build: ./backend
+    environment:
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-internal-secret-key-change-in-production}
+      - DATABASE_URL=mysql+pymysql://toolkit:${DB_PASSWORD:-toolkit}@mariadb:3306/toolkit
+      - DEBUG=${DEBUG:-false}
+      - ALLOWED_ORIGINS=http://nextjs:3000
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    networks:
+      - app-network
+    expose:
+      - "8000"
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:-rootpassword}
+      - MYSQL_DATABASE=toolkit
+      - MYSQL_USER=toolkit
+      - MYSQL_PASSWORD=${DB_PASSWORD:-toolkit}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - app-network
+    expose:
+      - "3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mariadb_data:
+
+networks:
+  app-network:
+    driver: bridge
