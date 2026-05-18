@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, Key, Hash, Lock, FileCode, Binary, Fingerprint, Link2, Clock, Code, Shuffle } from "lucide-react";
+import { Search, Key, Hash, Lock, FileCode, Binary, Fingerprint, Link2, Clock, Code, Shuffle, KeyRound, Terminal, FileSearch, FileBadge, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 const categories = ["All", "Security", "Encoding", "Generators", "Converters"] as const;
@@ -88,6 +88,62 @@ const tools = [
     icon: Shuffle,
     category: "Generators" as Category,
     keywords: ["random", "string", "hex", "alphanumeric", "token", "key", "secret"],
+  },
+  {
+    name: "HMAC Generator",
+    description: "Generate HMAC signatures using SHA-256, SHA-384, or SHA-512 with a secret key.",
+    href: "/tools/hmac-generator",
+    icon: Hash,
+    category: "Security" as Category,
+    keywords: ["hmac", "mac", "signature", "sha256", "sha384", "sha512", "authentication"],
+  },
+  {
+    name: "RSA Key Generator",
+    description: "Generate RSA public/private key pairs (2048/4096 bit) in PEM format.",
+    href: "/tools/rsa-key-generator",
+    icon: KeyRound,
+    category: "Generators" as Category,
+    keywords: ["rsa", "key", "generate", "pem", "public key", "private key", "2048", "4096"],
+  },
+  {
+    name: "SSH Key Generator",
+    description: "Generate SSH-compatible RSA key pairs with OpenSSH public key format.",
+    href: "/tools/ssh-key-generator",
+    icon: Terminal,
+    category: "Generators" as Category,
+    keywords: ["ssh", "key", "generate", "openssh", "rsa", "authorized_keys", "id_rsa"],
+  },
+  {
+    name: "CSR Decoder",
+    description: "Decode PEM-encoded Certificate Signing Requests to view subject and key info.",
+    href: "/tools/csr-decoder",
+    icon: FileSearch,
+    category: "Security" as Category,
+    keywords: ["csr", "certificate", "signing request", "decode", "pem", "x509", "openssl"],
+  },
+  {
+    name: "Certificate Decoder",
+    description: "Decode X.509 certificates to view subject, issuer, validity, SANs, and extensions.",
+    href: "/tools/certificate-decoder",
+    icon: FileBadge,
+    category: "Security" as Category,
+    keywords: ["certificate", "x509", "ssl", "tls", "decode", "pem", "san", "issuer"],
+  },
+  {
+    name: "Hash Identifier",
+    description: "Identify hash types by analyzing length, format, and character patterns.",
+    href: "/tools/hash-identifier",
+    icon: Search,
+    category: "Security" as Category,
+    keywords: ["hash", "identify", "type", "md5", "sha", "bcrypt", "detect", "analyzer"],
+  },
+  {
+    name: "Password Strength",
+    description: "Check password strength with entropy analysis, pattern detection, and crack time estimates.",
+    href: "/tools/password-strength",
+    icon: ShieldCheck,
+    category: "Security" as Category,
+    keywords: ["password", "strength", "check", "entropy", "crack time", "security", "analyzer"],
   },
 ];
 

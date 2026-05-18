@@ -16,6 +16,12 @@ import {
   Shuffle,
   Menu,
   X,
+  KeyRound,
+  Terminal,
+  FileSearch,
+  FileBadge,
+  Search,
+  ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -24,6 +30,7 @@ const navTools = [
   { name: "Password Generator", href: "/tools/password-generator", icon: Key },
   { name: "Hash Generator", href: "/tools/hash-generator", icon: Hash },
   { name: "Bcrypt", href: "/tools/bcrypt", icon: Lock },
+  { name: "HMAC Generator", href: "/tools/hmac-generator", icon: Hash },
   { name: "JWT Decoder", href: "/tools/jwt-decoder", icon: FileCode },
   { name: "Base64", href: "/tools/base64", icon: Binary },
   { name: "UUID Generator", href: "/tools/uuid-generator", icon: Fingerprint },
@@ -31,6 +38,12 @@ const navTools = [
   { name: "Timestamp", href: "/tools/timestamp-converter", icon: Clock },
   { name: "HTML Entity", href: "/tools/html-entity", icon: Code },
   { name: "Random String", href: "/tools/random-string", icon: Shuffle },
+  { name: "RSA Key Generator", href: "/tools/rsa-key-generator", icon: KeyRound },
+  { name: "SSH Key Generator", href: "/tools/ssh-key-generator", icon: Terminal },
+  { name: "CSR Decoder", href: "/tools/csr-decoder", icon: FileSearch },
+  { name: "Certificate Decoder", href: "/tools/certificate-decoder", icon: FileBadge },
+  { name: "Hash Identifier", href: "/tools/hash-identifier", icon: Search },
+  { name: "Password Strength", href: "/tools/password-strength", icon: ShieldCheck },
 ];
 
 export function Sidebar() {
