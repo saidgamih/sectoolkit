@@ -8,6 +8,68 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 
+const WORDLIST = [
+  "correct", "horse", "battery", "staple", "cloud", "dragon", "monkey",
+  "thunder", "castle", "river", "forest", "planet", "shadow", "crystal",
+  "garden", "winter", "summit", "bridge", "falcon", "ocean", "silver",
+  "marble", "copper", "velvet", "anchor", "breeze", "canyon", "diamond",
+  "ember", "frost", "glacier", "harbor", "island", "jungle", "knight",
+  "lantern", "meadow", "nebula", "oracle", "phoenix", "quartz", "raven",
+  "sapphire", "temple", "umbra", "vortex", "whisper", "zenith", "aurora",
+  "beacon", "cipher", "dagger", "eclipse", "flame", "granite", "horizon",
+  "ivory", "jasper", "karma", "lotus", "mirror", "nexus", "obsidian",
+  "prism", "quantum", "riddle", "storm", "titan", "unity", "voyage",
+  "warden", "xenon", "yonder", "zephyr", "amber", "blaze", "comet",
+  "drift", "echo", "forge", "glyph", "helix", "ignite", "jade",
+];
+
+const CHARS = {
+  uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  lowercase: "abcdefghijklmnopqrstuvwxyz",
+  numbers: "0123456789",
+  symbols: "!@#$%^&*()-_=+[]{}|;:,.<>?",
+};
+
+function secureRandom(max: number): number {
+  const array = new Uint32Array(1);
+  crypto.getRandomValues(array);
+  return array[0] % max;
+}
+
+function generatePassword(
+  length: number,
+  uppercase: boolean,
+  lowercase: boolean,
+  numbers: boolean,
+  symbols: boolean
+): string {
+  let charset = "";
+  if (uppercase) charset += CHARS.uppercase;
+  if (lowercase) charset += CHARS.lowercase;
+  if (numbers) charset += CHARS.numbers;
+  if (symbols) charset += CHARS.symbols;
+  if (!charset) charset = CHARS.lowercase;
+
+  return Array.from({ length }, () => charset[secureRandom(charset.length)]).join("");
+}
+
+function generatePassphrase(wordCount: number): string {
+  return Array.from({ length: wordCount }, () => WORDLIST[secureRandom(WORDLIST.length)]).join("-");
+}
+
+function calculateEntropy(length: number, charsetSize: number): number {
+  if (charsetSize === 0) return 0;
+  return Math.round(length * Math.log2(charsetSize) * 100) / 100;
+}
+
+function assessStrength(entropy: number): string {
+  if (entropy < 28) return "very_weak";
+  if (entropy < 36) return "weak";
+  if (entropy < 60) return "moderate";
+  if (entropy < 80) return "strong";
+  return "very_strong";
+}
+
 interface PasswordResult {
   password: string;
   strength: string;
@@ -39,31 +101,23 @@ export function PasswordGeneratorClient() {
   const [passphrase, setPassphrase] = useState(false);
   const [wordCount, setWordCount] = useState(4);
   const [result, setResult] = useState<PasswordResult | null>(null);
-  const [loading, setLoading] = useState(false);
 
-  const generate = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/password/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          length,
-          uppercase,
-          lowercase,
-          numbers,
-          symbols,
-          passphrase,
-          word_count: wordCount,
-        }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      setResult(data);
-    } catch {
-      setResult(null);
-    } finally {
-      setLoading(false);
+  const generate = useCallback(() => {
+    if (passphrase) {
+      const pw = generatePassphrase(wordCount);
+      const entropy = Math.round(wordCount * Math.log2(WORDLIST.length) * 100) / 100;
+      setResult({ password: pw, strength: assessStrength(entropy), entropy });
+    } else {
+      let charsetSize = 0;
+      if (uppercase) charsetSize += 26;
+      if (lowercase) charsetSize += 26;
+      if (numbers) charsetSize += 10;
+      if (symbols) charsetSize += 27;
+      if (charsetSize === 0) charsetSize = 26;
+
+      const pw = generatePassword(length, uppercase, lowercase, numbers, symbols);
+      const entropy = calculateEntropy(length, charsetSize);
+      setResult({ password: pw, strength: assessStrength(entropy), entropy });
     }
   }, [length, uppercase, lowercase, numbers, symbols, passphrase, wordCount]);
 
@@ -80,8 +134,8 @@ export function PasswordGeneratorClient() {
               {result?.password || "Generating..."}
             </code>
             {result && <CopyButton text={result.password} />}
-            <Button variant="ghost" size="icon" onClick={generate} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <Button variant="ghost" size="icon" onClick={generate}>
+              <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
 

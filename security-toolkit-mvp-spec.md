@@ -1,22 +1,17 @@
-# Security Toolkit MVP — Public Developer Tools Platform
+# SaysuSec Toolkit — Public Developer Tools Platform
 
 ## Vision
 
-Build a fast, minimalist, SEO-friendly web platform offering free online security and cryptography tools for developers.
+A fast, minimalist, SEO-friendly web platform offering free online security and cryptography tools for developers.
 
-The platform should:
-- attract organic traffic
-- provide instant utility
-- monetize with ads
-- feel lightweight and trustworthy
-- avoid unnecessary complexity
+The platform:
+- attracts organic traffic
+- provides instant utility
+- monetizes with ads
+- feels lightweight and trustworthy
+- avoids unnecessary complexity
 
-This is NOT an enterprise platform.
-This is a public utility website similar to:
-- JWT.io
-- MD5HashGenerator
-- RapidTables
-- SmallDevTools
+Similar to: JWT.io, MD5HashGenerator, RapidTables, SmallDevTools
 
 ---
 
@@ -29,420 +24,297 @@ This is a public utility website similar to:
 - instant results
 
 ## 2. Fast UX
-- tools should work immediately
-- minimal loading states
-- mostly client-driven interactions through BFF
+- tools work immediately
+- no loading states for client-side tools
+- bcrypt uses BFF for server-side computation
 
 ## 3. SEO Oriented
-Each tool must have:
-- dedicated SEO page
-- indexable metadata
+Each tool has:
+- dedicated SEO page with metadata
 - descriptive URLs
-- optimized content
+- OpenGraph tags
 - FAQ sections
-
-Example:
-```txt
-/tools/password-generator
-/tools/bcrypt-generator
-/tools/jwt-decoder
-/tools/base64-encoder
-```
+- security notes
 
 ---
 
 # Architecture
 
 ## Frontend (Main Entry Point)
-Use:
-- Next.js App Router
+- Next.js 14 App Router
 - TypeScript
 - TailwindCSS
-- shadcn/ui
+- shadcn/ui-style components
 
 The frontend acts as:
-- UI layer
-- BFF (Backend For Frontend)
-
-Public users MUST NOT directly access FastAPI services.
-
----
+- UI layer (client-side tools run in the browser)
+- BFF (Backend For Frontend) for bcrypt only
 
 ## Backend
-Use:
 - FastAPI
 - Python
-- Service-based architecture
-
-Backend should only accept requests from:
-- Next.js BFF
-- internal trusted network
-
----
+- Only handles bcrypt (CPU-intensive hashing)
+- Protected by internal API key header
 
 ## Database
-Use:
-- MariaDB
-
-Minimal DB usage in MVP.
-
-Mostly needed for:
-- analytics
-- rate limiting
-- admin panel
-- saved settings
-- logs
+- MariaDB (minimal usage for future analytics/rate-limiting)
 
 ---
 
 # Infrastructure
 
 ## Containers
-- nextjs
-- fastapi
+- nginx (reverse proxy, port 8080)
+- nextjs (frontend + BFF)
+- fastapi (bcrypt API only)
 - mariadb
-- nginx
 
 ## Deployment
-- Docker Compose initially
+- Docker Compose
 - Easy migration to Kubernetes later
+- See DEPLOY.md for VPS deployment guide
 
 ---
 
-# MVP Features
+# Tools (Current State)
 
-## 1. Password Generator
+## Client-Side Tools (no server calls)
 
-### Features
-- secure random generation
-- configurable length
-- uppercase/lowercase/numbers/symbols
-- passphrase mode
-- strength meter
-- copy button
+### 1. Password Generator
+**Route:** `/tools/password-generator`
+- Cryptographically secure generation via `crypto.getRandomValues()`
+- Configurable length (4-128)
+- Uppercase/lowercase/numbers/symbols toggles
+- Passphrase mode (random words)
+- Strength meter with entropy calculation
+- Instant regeneration
 
-### UX
-- generation updates instantly
-- no page reloads
+### 2. Hash Generator
+**Route:** `/tools/hash-generator`
+- MD5 (inline implementation)
+- SHA-1, SHA-256, SHA-512 (Web Crypto API)
+- Live hashing as you type
+- Copy button
 
----
+### 3. JWT Decoder
+**Route:** `/tools/jwt-decoder`
+- Client-side Base64URL decode
+- Shows header & payload as formatted JSON
+- Expiration detection
+- Weak algorithm warnings (none, HS256)
+- Auto-decodes on paste
 
-## 2. Hash Generator
+### 4. Base64 Encoder/Decoder
+**Route:** `/tools/base64`
+- Encode text → Base64
+- Decode Base64 → text
+- Live conversion as you type
+- Invalid input handling
 
-### Algorithms
-- MD5
-- SHA1
-- SHA256
-- SHA512
+### 5. UUID Generator
+**Route:** `/tools/uuid-generator`
+- UUID v4 (random) via `crypto.randomUUID()`
+- UUID v7 (time-ordered)
+- Bulk generation (1-50)
+- Copy individual or all
 
-### Features
-- live hashing
-- compare hashes
-- file hashing later
+### 6. URL Encoder/Decoder
+**Route:** `/tools/url-encoder`
+- encodeURIComponent mode
+- encodeURI mode
+- Decode mode
+- Live conversion
 
----
+### 7. Unix Timestamp Converter
+**Route:** `/tools/timestamp-converter`
+- Live current timestamp (updates every second)
+- Timestamp → human-readable date (UTC, ISO, local)
+- Date → timestamp (seconds + milliseconds)
+- Auto-detects seconds vs milliseconds
 
-## 3. Bcrypt Tool
+### 8. HTML Entity Encoder/Decoder
+**Route:** `/tools/html-entity`
+- Encode special chars to HTML entities
+- Decode entities back to text
+- XSS prevention focused
+- Live conversion
 
-### Features
-- generate bcrypt hash
-- verify password against hash
-- configurable rounds
-
----
-
-## 4. JWT Decoder
-
-### Features
-- decode JWT safely
-- show header/payload
-- expiration detection
-- syntax highlighting
-- warning banners
-
-### Security Warnings
-Show warning if:
-- token expired
-- weak algorithm used
-- malformed token
-
----
-
-## 5. Base64 Tool
-
-### Features
-- encode
-- decode
-- invalid input handling
-
----
-
-# UI/UX Requirements
-
-## Design Style
-- modern
-- lightweight
-- dark-first theme
-- terminal/dev aesthetic without overdoing it
-
-## Layout
-- top navigation
-- searchable tools
-- responsive design
-- mobile friendly
-
-## Important UX Rules
-- no login required for public tools
-- no unnecessary popups
-- no forced signup
-- instant interactions
-- copy buttons everywhere
+### 9. Random String Generator
+**Route:** `/tools/random-string`
+- Presets: hex, alphanumeric, alpha lowercase, numeric, URL-safe
+- Configurable length (1-512)
+- Bulk generation (1-25)
+- Uses Web Crypto API
 
 ---
 
-# SEO Requirements
+## Server-Side Tools (BFF → FastAPI)
 
-## Critical
-This project depends heavily on SEO traffic.
+### 10. Bcrypt Generator & Verifier
+**Route:** `/tools/bcrypt`
+- Generate bcrypt hash from password
+- Verify password against hash
+- Configurable rounds (4-16, default 12)
+- Server-side because bcrypt is intentionally CPU-intensive
 
-### Every tool page must include:
-- optimized title
-- meta description
-- OpenGraph tags
-- structured data
-- canonical URLs
+**BFF Routes:**
+- `POST /api/bcrypt/hash`
+- `POST /api/bcrypt/verify`
 
-### Content Strategy
-Each page should include:
-- short explanation
-- examples
-- FAQs
-- security notes
-
-Example:
-```txt
-What is bcrypt?
-Why is bcrypt secure?
-When should you use bcrypt?
-```
-
----
-
-# Ads Strategy
-
-## Goal
-Monetize informational/developer traffic without hurting UX.
-
-## Ads Placement
-- sidebar ads
-- inline content ads
-- bottom ads
-
-## Rules
-- NEVER interrupt tool usage
-- avoid aggressive popups
-- avoid autoplay media
-- maintain trust-focused design
-
----
-
-# Security Requirements
-
-## Public Abuse Protection
-
-### Rate Limiting
-Implement:
-- IP-based rate limiting
-- per-tool throttling
-- burst protection
-
-Example:
-```txt
-100 requests / 15 min per IP
-```
-
----
-
-## Request Validation
-- input length limits
-- file upload limits
-- payload sanitization
-
----
-
-## Logging
-DO NOT log:
-- passwords
-- JWTs
-- secrets
-- hashes
-
-Only log:
-- metrics
-- request counts
-- errors
+**Internal API Routes:**
+- `POST /api/internal/bcrypt/hash`
+- `POST /api/internal/bcrypt/verify`
 
 ---
 
 # API Architecture
 
-## Flow
+## Flow (Bcrypt only)
 
-```txt
-Browser
-   ↓
-Next.js BFF
-   ↓
-FastAPI Internal API
+```
+Browser → Next.js BFF (/api/bcrypt/*) → FastAPI (/api/internal/bcrypt/*)
 ```
 
----
-
-## Why BFF?
-- hides backend services
-- centralized validation
-- easier rate limiting
-- better analytics
-- improved security
-
----
-
-# Suggested Routes
-
-## Frontend
-
-```txt
-/tools/password-generator
-/tools/hash-generator
-/tools/bcrypt
-/tools/jwt-decoder
-/tools/base64
-```
-
----
-
-## Internal API
-
-```txt
-/api/internal/password/generate
-/api/internal/hash/generate
-/api/internal/bcrypt/hash
-/api/internal/bcrypt/verify
-/api/internal/jwt/decode
-```
-
-Internal only.
-Not publicly documented.
-
----
-
-# Suggested Frontend Structure
-
-```txt
-frontend/
-├── app/
-│   ├── tools/
-│   ├── api/
-│   └── layout.tsx
-├── components/
-├── features/
-├── services/
-├── lib/
-└── seo/
-```
-
----
-
-# Suggested Backend Structure
-
-```txt
-backend/
-├── app/
-│   ├── api/
-│   ├── services/
-│   ├── security/
-│   ├── schemas/
-│   ├── utils/
-│   └── core/
-├── tests/
-└── Dockerfile
-```
-
----
-
-# Analytics
-
-## Track
-- most used tools
-- response times
-- country traffic
-- tool popularity
-
-## Suggested
-- Plausible Analytics
-OR
-- self-hosted analytics
-
-Avoid invasive tracking.
-
----
-
-# Performance Goals
-
-## Critical
-Pages should feel instant.
-
-### Targets
-- Lighthouse > 90
-- TTFB < 200ms
-- optimized bundle size
-- edge caching for static pages
-
----
-
-# Nice Future Features
-
-- Argon2 support
-- HMAC generator
-- RSA key generator
-- SSL checker
-- CSP analyzer
-- Secret scanner
-- Browser-side crypto mode
-- PWA support
-- API access plans
-
----
-
-# MVP Deliverables
-
-- working Next.js frontend
-- working FastAPI backend
-- Docker setup
-- responsive UI
-- SEO-ready pages
-- rate limiting
-- ad-ready layout
-- production-ready architecture
-
----
-
-# Important Development Rules
+All other tools run entirely in the browser.
 
 ## Security
-- never trust frontend input
-- sanitize everything
-- never store sensitive values
+- Internal API protected by `X-Internal-Key` header
+- Public users cannot access FastAPI directly (nginx blocks `/api/internal`)
+- Rate limiting via slowapi
+- Input validation on BFF and backend
+- No sensitive data logged
+
+---
+
+# UI/UX
+
+## Design
+- Dark-first theme
+- Terminal/dev aesthetic
+- Modern, lightweight
+- Responsive (mobile-friendly)
+
+## Layout
+- Top navigation with all tools
+- Tool cards on homepage
+- Copy buttons everywhere
+- Instant interactions (no page reloads)
+
+## Rules
+- No login required
+- No popups or forced signup
+- No unnecessary forms
+
+---
+
+# SEO
+
+## Every tool page includes:
+- Optimized `<title>` and meta description
+- OpenGraph tags
+- Keyword-rich content
+- FAQ sections with `<details>` elements
+- Security notes where relevant
+
+---
+
+# Project Structure
+
+```
+├── frontend/                 # Next.js 14 App Router
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── api/bcrypt/   # BFF routes (bcrypt only)
+│   │   │   ├── tools/        # Tool pages (10 tools)
+│   │   │   ├── layout.tsx    # Root layout with header/footer
+│   │   │   └── page.tsx      # Homepage with tool grid
+│   │   ├── components/
+│   │   │   ├── ui/           # Button, Card, Input, etc.
+│   │   │   └── layout/       # Header
+│   │   └── lib/
+│   │       ├── api.ts        # Internal fetch helper (bcrypt)
+│   │       └── utils.ts      # cn() utility
+│   ├── public/
+│   ├── Dockerfile
+│   └── package.json
+├── backend/                  # FastAPI (bcrypt only)
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── bcrypt_routes.py
+│   │   ├── services/
+│   │   │   └── bcrypt_service.py
+│   │   ├── schemas/
+│   │   │   └── bcrypt.py
+│   │   ├── core/
+│   │   │   ├── config.py
+│   │   │   └── security.py
+│   │   └── main.py
+│   ├── requirements.txt
+│   └── Dockerfile
+├── nginx/
+│   ├── nginx.conf
+│   └── Dockerfile
+├── docker-compose.yml
+├── .env.example
+├── DEPLOY.md
+└── README.md
+```
+
+---
+
+# Future Features
+
+- Argon2 support (server-side)
+- HMAC generator
+- RSA/SSH key generator
+- SSL certificate decoder
+- CSP header builder
+- Secrets scanner (paste code, detect leaked keys)
+- Regex tester
+- Chmod calculator
+- DNS lookup
+- Hash identifier
+- Ad placements (sidebar, inline, bottom)
+- Plausible Analytics integration
+- PWA support
+
+---
+
+# Development
+
+## Local Dev
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:3000
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload  # http://localhost:8000
+```
+
+## Docker
+```bash
+cp .env.example .env  # Edit with secure values
+docker compose up --build  # http://localhost:8080
+```
+
+---
+
+# Important Rules
+
+## Security
+- Never trust frontend input
+- Sanitize everything on BFF layer
+- Never store passwords, JWTs, or secrets
+- Internal API key required for backend access
 
 ## UX
-- tools must work with minimal friction
-- prioritize clarity over fancy UI
+- Tools must work with minimal friction
+- Client-side where possible (instant, private)
+- Server-side only when necessary (bcrypt)
 
 ## SEO
-- every page must target searchable developer keywords
+- Every page targets searchable developer keywords
+- Structured content with FAQs
 
 ## Code Quality
-- modular architecture
-- reusable services/components
-- typed APIs
-- centralized error handling
+- Modular architecture
+- Typed APIs (TypeScript + Pydantic)
+- Centralized error handling
+- Reusable components

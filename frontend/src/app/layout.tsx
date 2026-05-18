@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/layout/header";
+import { Sidebar } from "@/components/layout/sidebar";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -36,15 +36,17 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className={inter.className}>
-        <div className="min-h-screen flex flex-col">
-          <Header />
-          <main className="flex-1 container mx-auto px-4 py-8">
-            {children}
-          </main>
-          <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} SaysuSec Toolkit. All tools run client-side or via secure BFF.</p>
-          </footer>
+      <body className={`${inter.className} overflow-hidden`}>
+        <div className="h-screen flex">
+          <Sidebar />
+          <div className="flex-1 flex flex-col h-screen overflow-y-auto">
+            <main className="flex-1 px-4 md:px-8 py-8 pt-20 md:pt-8 max-w-5xl mx-auto w-full">
+              {children}
+            </main>
+            <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground shrink-0">
+              <p>&copy; {new Date().getFullYear()} SaysuSec Toolkit. All tools run client-side or via secure BFF.</p>
+            </footer>
+          </div>
         </div>
       </body>
     </html>

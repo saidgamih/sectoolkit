@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 
+const WEAK_ALGORITHMS = new Set(["none", "hs256"]);
+
 interface JWTResult {
   header: Record<string, unknown>;
   payload: Record<string, unknown>;
@@ -15,31 +17,69 @@ interface JWTResult {
   warnings: string[];
 }
 
+function decodeBase64Url(str: string): string {
+  let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
+  const padding = 4 - (base64.length % 4);
+  if (padding !== 4) base64 += "=".repeat(padding);
+  return atob(base64);
+}
+
+function decodeJWT(token: string): JWTResult {
+  const parts = token.trim().split(".");
+  if (parts.length !== 3) {
+    throw new Error("Invalid JWT format: must have 3 parts separated by dots");
+  }
+
+  const header = JSON.parse(decodeBase64Url(parts[0]));
+  const payload = JSON.parse(decodeBase64Url(parts[1]));
+  const warnings: string[] = [];
+
+  // Check expiration
+  let expired = false;
+  const exp = payload.exp;
+  if (exp !== undefined) {
+    expired = Number(exp) < Date.now() / 1000;
+    if (expired) warnings.push("Token is expired");
+  }
+
+  // Check algorithm
+  const alg = String(header.alg || "").toLowerCase();
+  if (WEAK_ALGORITHMS.has(alg)) {
+    warnings.push(`Weak algorithm detected: ${header.alg}`);
+  }
+
+  return { header, payload, expired, warnings };
+}
+
 export function JWTDecoderClient() {
   const [token, setToken] = useState("");
   const [result, setResult] = useState<JWTResult | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleDecode = async () => {
+  const handleDecode = () => {
     if (!token.trim()) return;
-    setLoading(true);
     setError("");
     setResult(null);
 
     try {
-      const res = await fetch("/api/jwt/decode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token.trim() }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      setResult(data);
+      const decoded = decodeJWT(token);
+      setResult(decoded);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to decode token");
-    } finally {
-      setLoading(false);
+    }
+  };
+
+  const handleInputChange = (value: string) => {
+    setToken(value);
+    setError("");
+    setResult(null);
+    // Auto-decode on paste
+    if (value.trim() && value.trim().split(".").length === 3) {
+      try {
+        setResult(decodeJWT(value));
+      } catch {
+        // Wait for manual decode
+      }
     }
   };
 
@@ -53,13 +93,12 @@ export function JWTDecoderClient() {
               id="jwt-input"
               placeholder="Paste your JWT token here (eyJhbG...)"
               value={token}
-              onChange={(e) => setToken(e.target.value)}
+              onChange={(e) => handleInputChange(e.target.value)}
               className="mt-2 min-h-[100px] font-mono text-xs"
-              maxLength={10000}
             />
           </div>
-          <Button onClick={handleDecode} disabled={!token.trim() || loading}>
-            {loading ? "Decoding..." : "Decode Token"}
+          <Button onClick={handleDecode} disabled={!token.trim()}>
+            Decode Token
           </Button>
         </CardContent>
       </Card>
